@@ -1,22 +1,30 @@
 const { launchBrowser, newContext } = require('./browser');
 const { getSecret } = require('./secrets');
-
-const STORE_ID = 543;
+const { getStore } = require('./store');
 
 async function addItemsToCart(items) {
   const session = await getSecret('heb-bot/session');
   if (!session) throw new Error('No saved session. Use /login first.');
+
+  const { storeUrl } = await getStore();
 
   const browser = await launchBrowser();
   const context = await newContext(browser, session.cookies);
   const page = await context.newPage();
 
   // Set store so curbside picks the right location
-  await page.goto(`https://www.heb.com/store-locations/tx/college-station/texas-avenue-h-e-b/store-${STORE_ID}`, {
+  await page.goto(storeUrl, {
     waitUntil: 'domcontentloaded',
     timeout: 30000,
   });
   await page.waitForTimeout(1500);
+
+  // Verify session is still valid — if "Sign in" is visible, cookies are expired
+  const signInLink = page.getByRole('link', { name: /Sign in/i });
+  if (await signInLink.count() > 0) {
+    await browser.close();
+    throw new Error('Session expired. Use /login + /otp to re-authenticate.');
+  }
 
   // Click "Make my H-E-B" if present
   try {
