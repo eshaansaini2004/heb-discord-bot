@@ -2,6 +2,7 @@ const { LambdaClient, InvokeCommand } = require('@aws-sdk/client-lambda');
 const { verifyDiscordRequest, editFollowup } = require('./discord');
 const { addItemsToCart } = require('./cart');
 const { triggerLogin, completeLogin } = require('./auth');
+const { setStore } = require('./store');
 
 const lambda = new LambdaClient({ region: process.env.AWS_REGION || 'us-east-1' });
 
@@ -89,6 +90,14 @@ async function handleAsync(event) {
 
       const { email } = await completeLogin(codeOpt.value);
       await editFollowup(appId, token, `Logged in as **${email}**. Session saved. Try \`/shop milk, eggs\`.`);
+    }
+
+    else if (cmd === 'setstore') {
+      const storeOpt = options.find(o => o.name === 'store');
+      if (!storeOpt) throw new Error('No store selected.');
+
+      const { storeName } = await setStore(storeOpt.value);
+      await editFollowup(appId, token, `Store set to **${storeName}**. Future /shop orders will go here.`);
     }
 
   } catch (e) {

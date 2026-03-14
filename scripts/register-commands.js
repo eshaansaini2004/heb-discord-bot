@@ -46,6 +46,24 @@ const commands = [
       },
     ],
   },
+  {
+    name: 'setstore',
+    description: 'Set your HEB pickup store',
+    options: [
+      {
+        name: 'store',
+        description: 'Pick your H-E-B location',
+        type: 3,
+        required: true,
+        choices: [
+          { name: 'Texas Avenue H-E-B (College Station)', value: 'texas-ave' },
+          { name: 'Lake Austin H-E-B (Austin)', value: 'lake-austin' },
+          { name: '620 and O\'Connor H-E-B (Round Rock)', value: '620-oconnor' },
+          { name: 'Tejas Center H-E-B (Bryan)', value: 'tejas-center' },
+        ],
+      },
+    ],
+  },
 ];
 
 async function register() {
