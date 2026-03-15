@@ -15,7 +15,12 @@ async function handleDiscordRequest(event) {
     return { statusCode: 401, body: 'Bad signature' };
   }
 
-  const body = JSON.parse(rawBody);
+  let body;
+  try {
+    body = JSON.parse(rawBody);
+  } catch {
+    return { statusCode: 400, body: 'Invalid JSON' };
+  }
 
   // Discord PING
   if (body.type === 1) {
