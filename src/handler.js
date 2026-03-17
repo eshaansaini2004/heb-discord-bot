@@ -9,7 +9,9 @@ const lambda = new LambdaClient({ region: process.env.AWS_REGION || 'us-east-1' 
 async function handleDiscordRequest(event) {
   const signature = event.headers['x-signature-ed25519'];
   const timestamp = event.headers['x-signature-timestamp'];
-  const rawBody = event.body;
+  const rawBody = event.isBase64Encoded
+    ? Buffer.from(event.body, 'base64').toString('utf8')
+    : event.body;
 
   if (!verifyDiscordRequest(rawBody, signature, timestamp, process.env.DISCORD_PUBLIC_KEY)) {
     return { statusCode: 401, body: 'Bad signature' };
@@ -24,7 +26,7 @@ async function handleDiscordRequest(event) {
 
   // Discord PING
   if (body.type === 1) {
-    return { statusCode: 200, body: JSON.stringify({ type: 1 }) };
+    return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 1 }) };
   }
 
   // Slash command
@@ -41,7 +43,7 @@ async function handleDiscordRequest(event) {
     }));
 
     // Deferred response — Discord shows "Thinking..."
-    return { statusCode: 200, body: JSON.stringify({ type: 5 }) };
+    return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 5 }) };
   }
 
   return { statusCode: 400, body: 'Unknown interaction type' };
