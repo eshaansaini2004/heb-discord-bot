@@ -14,7 +14,7 @@ async function launchBrowser() {
     // local dev: use system playwright chromium
     const { execSync } = require('child_process');
     try {
-      executablePath = execSync('npx playwright chromium --print-chromium-executable-path 2>/dev/null', { encoding: 'utf8' }).trim();
+      executablePath = execSync('npx playwright chromium --print-chromium-executable-path 2>/dev/null', { encoding: 'utf8', timeout: 10000 }).trim();
     } catch {
       executablePath = undefined; // playwright auto-detects
     }

@@ -46,7 +46,8 @@ async function addItemsToCart(items) {
         // Handle quantity modal if it appears
         const modalDone = page.locator('button:has-text("Add to Cart"), button:has-text("Done"), button:has-text("Add")').last();
         if (await modalDone.count() > 0) {
-          try { await modalDone.click(); await page.waitForTimeout(1000); } catch {}
+          await modalDone.click();
+          await page.waitForTimeout(1000);
         }
 
         results.push({ item, product: productName?.trim() || item, status: 'added' });
