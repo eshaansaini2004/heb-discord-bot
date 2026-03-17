@@ -8,15 +8,22 @@ Discord bot that adds items to your H-E-B curbside cart via slash commands. Runs
 |---------|-------------|
 | `/login [email]` | Sends an OTP to your HEB account email |
 | `/otp <code>` | Completes login with the OTP. Session is saved to AWS Secrets Manager |
+| `/setstore` | Pick your H-E-B pickup location from a dropdown |
 | `/shop <items>` | Adds comma-separated items to your curbside cart |
 
 Example: `/shop milk, eggs, turkey bacon`
+
+Your 4 stores are pre-loaded as choices in `/setstore`:
+- Texas Avenue H-E-B (College Station)
+- Lake Austin H-E-B (Austin)
+- 620 and O'Connor H-E-B (Round Rock)
+- Tejas Center H-E-B (Bryan)
 
 ## How it works
 
 Discord sends a signed HTTP request to a Lambda function URL. The handler verifies the signature, fires an async self-invocation (so Discord gets a response within 3 seconds), then launches a headless Chromium browser to interact with HEB's website. Results are sent back to Discord via the followup webhook.
 
-Session cookies are stored in AWS Secrets Manager between invocations.
+Session cookies and store preference are stored in AWS Secrets Manager between invocations.
 
 ## Stack
 
@@ -58,12 +65,12 @@ HEB_EMAIL=your_heb_email
 bash scripts/deploy.sh
 ```
 
-Prints the API Gateway URL at the end. Paste it into your Discord app's **Interactions Endpoint URL**.
+Prints the function URL at the end. Paste it into your Discord app's **Interactions Endpoint URL**.
 
 ### Register slash commands
 
 ```bash
-npm run register
+node scripts/register-commands.js
 ```
 
 ### Login
@@ -71,4 +78,5 @@ npm run register
 In your Discord server:
 1. `/login` — sends OTP to your HEB email
 2. `/otp <code>` — completes login, saves session
-3. `/shop milk, eggs` — adds items to cart
+3. `/setstore` — pick your pickup store
+4. `/shop milk, eggs` — adds items to cart
