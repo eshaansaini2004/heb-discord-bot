@@ -62,11 +62,13 @@ async function handleAsync(event) {
       const results = await addItemsToCart(items);
 
       const added = results.filter(r => r.status === 'added');
-      const notFound = results.filter(r => r.status !== 'added');
+      const notFound = results.filter(r => r.status === 'not_found');
+      const errors = results.filter(r => r.status === 'error');
 
       let msg = `**Cart updated!**\n`;
-      if (added.length) msg += `\nAdded (${added.length}):\n` + added.map(r => `+ ${r.item} — *${r.product}*`).join('\n');
-      if (notFound.length) msg += `\n\nNot found (${notFound.length}):\n` + notFound.map(r => `- ${r.item}`).join('\n');
+      if (added.length) msg += `\nAdded (${added.length}):\n` + added.map(r => `✓ ${r.item} — *${r.product}*`).join('\n');
+      if (notFound.length) msg += `\n\nNot found (${notFound.length}):\n` + notFound.map(r => `✗ ${r.item}`).join('\n');
+      if (errors.length) msg += `\n\nErrors:\n` + errors.map(r => `⚠ ${r.item}: ${r.error}`).join('\n');
       msg += `\n\nhttps://www.heb.com/cart`;
 
       await editFollowup(appId, token, msg);

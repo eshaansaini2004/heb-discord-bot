@@ -45,14 +45,17 @@ async function addItemsToCart(items) {
         continue;
       }
 
-      // Grab product name from nearby "add to list" button aria-label before clicking
-      const productName = await page.evaluate(() => {
-        const listBtn = document.querySelector('button[aria-label*=" to list"]');
-        if (!listBtn) return null;
-        return (listBtn.getAttribute('aria-label') || '')
-          .replace(/^Add /, '')
-          .replace(/ to list$/, '')
-          .trim();
+      // Grab product name scoped to the same tile as the add button
+      const productName = await addBtn.evaluate(btn => {
+        const tile = btn.closest('li, article, [class*="tile" i], [class*="product" i]');
+        if (!tile) return null;
+        const listBtn = tile.querySelector('button[aria-label*=" to list"]');
+        if (listBtn) {
+          return listBtn.getAttribute('aria-label')
+            .replace(/^Add /, '').replace(/ to list$/, '').trim();
+        }
+        const nameEl = tile.querySelector('h2, h3, [class*="name" i], [class*="title" i]');
+        return nameEl ? nameEl.textContent.trim() : null;
       }).catch(() => null);
 
       await addBtn.click();
