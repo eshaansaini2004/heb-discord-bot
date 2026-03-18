@@ -1,7 +1,7 @@
 const { launchBrowser, newContext } = require('./browser');
 const { getSecret, putSecret } = require('./secrets');
 
-const HEB_LOGIN_URL = 'https://www.heb.com/account/sign-in';
+const HEB_LOGIN_URL = 'https://www.heb.com/my-account/login';
 
 async function triggerLogin(email) {
   const browser = await launchBrowser();
@@ -11,19 +11,26 @@ async function triggerLogin(email) {
   await page.goto(HEB_LOGIN_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForTimeout(2000);
 
-  // Fill email field
-  const emailInput = page.locator('input[type="email"], input[name="email"], input[placeholder*="email" i]').first();
+  // Fill email (accounts.heb.com OAuth flow)
+  const emailInput = page.getByRole('textbox', { name: 'Email' });
   await emailInput.waitFor({ timeout: 10000 });
   await emailInput.fill(email);
 
-  // Submit
-  const submitBtn = page.locator('button[type="submit"]').first();
-  await submitBtn.click();
-  await page.waitForTimeout(3000);
+  // Continue to auth type selection
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.waitForTimeout(1500);
 
-  // Save cookies and current URL (OTP input page)
-  const cookies = await context.cookies();
+  // Select OTP option
+  await page.getByRole('radio', { name: /Email me a one-time code/i }).click();
+  await page.waitForTimeout(500);
+
+  // Send the code
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await page.waitForTimeout(2000);
+
+  // Save URL (OTP entry page) and cookies
   const otpPageUrl = page.url();
+  const cookies = await context.cookies();
 
   await putSecret('heb-bot/pending-login', { cookies, otpPageUrl, email });
   await browser.close();
@@ -42,20 +49,19 @@ async function completeLogin(otp) {
   await page.goto(pending.otpPageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForTimeout(2000);
 
-  // Find OTP input
-  const otpInput = page.locator('input[name="code"], input[name="otp"], input[autocomplete="one-time-code"], input[type="text"]').first();
+  // Fill OTP
+  const otpInput = page.getByRole('textbox').first();
   await otpInput.waitFor({ timeout: 10000 });
   await otpInput.fill(otp);
 
   // Submit
-  const submitBtn = page.locator('button[type="submit"]').first();
-  await submitBtn.click();
+  await page.getByRole('button', { name: /Submit|Continue|Verify/i }).click();
 
-  // Wait for redirect to account page or home
+  // Wait for redirect back to heb.com
   try {
-    await page.waitForURL(/\/(account|$)/, { timeout: 15000 });
+    await page.waitForURL(/heb\.com\/(?!my-account\/login)/, { timeout: 15000 });
   } catch {
-    // might not redirect but still succeed
+    // might not redirect but still be logged in
   }
   await page.waitForTimeout(2000);
 
